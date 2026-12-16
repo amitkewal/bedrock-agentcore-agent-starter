@@ -1,0 +1,19 @@
+region             = "us-east-1"
+environment        = "dev"
+image_uri          = "111122223333.dkr.ecr.us-east-1.amazonaws.com/nav-agent@sha256:REPLACE"
+# live_version     = "3"   # leave out in dev, set in prod
+
+model_source_arn   = "REPLACE"   # aws bedrock list-inference-profiles --type-equals SYSTEM_DEFINED
+model_invoke_arns  = ["REPLACE"] # model_source_arn plus each "models[].modelArn" from that output
+
+vpc_id             = "vpc-REPLACE"
+private_subnet_ids = ["subnet-REPLACE", "subnet-REPLACE"]
+kong_vpce_id       = "vpce-REPLACE"
+
+oidc_discovery_url = "https://REPLACE/.well-known/openid-configuration"
+allowed_audience   = ["nav-agent"]
+oauth_provider     = "nav-tools-obo"
+mcp_scope          = "nav.read"
+mcp_audience       = "nav-tools"
+mcp_url            = "https://REPLACE/mcp"
+kms_key_arn        = "REPLACE"

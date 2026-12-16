@@ -1,0 +1,27 @@
+_format_version: "3.0"
+# Replace RUNTIME_ID, ACCOUNT_ID and REGION with the Terraform outputs.
+# Kong must resolve this host to its own bedrock-agentcore VPC endpoint (private DNS on).
+services:
+  - name: nav-agent
+    protocol: https
+    host: bedrock-agentcore.REGION.amazonaws.com
+    port: 443
+    path: /runtimes/RUNTIME_ID/invocations
+    read_timeout: 180000   # longer than the agent's own 120 s limit
+    retries: 0             # never run an agent turn twice
+    routes:
+      - name: nav-agent
+        paths: [/agents/nav]
+        methods: [POST]
+        strip_path: true
+        response_buffering: false   # keeps streaming live
+    plugins:
+      - name: request-transformer
+        config:
+          # "remove" runs first, so callers cannot choose another version or account.
+          remove: { querystring: [qualifier, accountId] }
+          add: { querystring: ["qualifier:live", "accountId:ACCOUNT_ID"] }
+      - name: rate-limiting
+        config: { minute: 30, policy: local, limit_by: ip }   # use your consumer or JWT plugin to limit per user
+      - name: request-size-limiting
+        config: { allowed_payload_size: 64, size_unit: kilobytes }
