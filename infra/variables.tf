@@ -76,3 +76,14 @@ variable "kms_key_arn" {
   type        = string
   description = "Customer managed key for Memory. Its key policy must allow AgentCore Memory to use it."
 }
+
+# --- Watching ---
+variable "alarm_topic_arns" {
+  type        = list(string)
+  description = "SNS topics that page the on-call person."
+}
+
+variable "log_retention_days" {
+  type    = number
+  default = 365
+}

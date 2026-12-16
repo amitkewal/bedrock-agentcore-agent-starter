@@ -59,6 +59,7 @@ resource "aws_bedrockagentcore_agent_runtime_endpoint" "live" {
   name                  = "live"
   agent_runtime_id      = aws_bedrockagentcore_agent_runtime.agent.agent_runtime_id
   agent_runtime_version = coalesce(var.live_version, aws_bedrockagentcore_agent_runtime.agent.agent_runtime_version)
+  depends_on            = [aws_cloudwatch_log_group.live] # so our retention and alarms own the log group
 }
 
 # Only traffic through Kong's VPC endpoint may invoke the agent, even with a valid token.
@@ -83,8 +84,6 @@ data "aws_iam_policy_document" "only_kong" {
     actions = [
       "bedrock-agentcore:InvokeAgentRuntime",
       "bedrock-agentcore:InvokeAgentRuntimeForUser",
-      "bedrock-agentcore:InvokeAgentRuntimeCommand",
-      "bedrock-agentcore:InvokeAgentRuntimeCommandShell",
       "bedrock-agentcore:InvokeAgentRuntimeWithWebSocketStream",
       "bedrock-agentcore:InvokeAgentRuntimeWithWebSocketStreamForUser",
     ]
@@ -97,6 +96,19 @@ data "aws_iam_policy_document" "only_kong" {
       test     = "StringNotEquals"
       variable = "aws:SourceVpce"
       values   = [var.kong_vpce_id]
+    }
+  }
+  statement {
+    sid    = "NobodyGetsAShell" # not even through Kong
+    effect = "Deny"
+    actions = [
+      "bedrock-agentcore:InvokeAgentRuntimeCommand",
+      "bedrock-agentcore:InvokeAgentRuntimeCommandShell",
+    ]
+    resources = [aws_bedrockagentcore_agent_runtime.agent.agent_runtime_arn]
+    principals {
+      type        = "*"
+      identifiers = ["*"]
     }
   }
 }

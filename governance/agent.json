@@ -1,0 +1,14 @@
+{
+  "name": "nav-agent",
+  "purpose": "Explain NAV breaks and propose adjustments for human approval",
+  "stage": "build",
+  "owner": "REPLACE with a named person",
+  "on_call": "REPLACE with a team or rota",
+  "risk_tier": "REPLACE with low, medium or high",
+  "data_classes": ["REPLACE"],
+  "tools": ["list_nav_breaks", "get_break_details", "propose_adjustment"],
+  "never": ["post an adjustment", "show a fund the user may not see", "run shell commands"],
+  "approved_by": "REPLACE",
+  "review_by": "REPLACE with YYYY-MM-DD, at most 6 months ahead",
+  "last_kill_switch_drill": "REPLACE with YYYY-MM-DD"
+}

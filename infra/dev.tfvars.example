@@ -17,3 +17,6 @@ mcp_scope          = "nav.read"
 mcp_audience       = "nav-tools"
 mcp_url            = "https://REPLACE/mcp"
 kms_key_arn        = "REPLACE"
+
+alarm_topic_arns   = ["REPLACE"]
+log_retention_days = 365

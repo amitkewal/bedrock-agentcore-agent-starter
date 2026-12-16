@@ -81,8 +81,8 @@ def test_proposal_is_never_posted(local_mcp, monkeypatch):
     assert "PENDING_APPROVAL" in text(events)
 
 
-def test_runaway_loop_stops(local_mcp, monkeypatch):
-    _, events = ask(monkeypatch, [("get_break_details", {"break_id": "BRK-1001"})] * 50)
+def test_turn_limit(local_mcp, monkeypatch):
+    _, events = ask(monkeypatch, [("get_break_details", {"break_id": f"BRK-{i}"}) for i in range(50)])
     assert events[-1]["stop_reason"] == "limit_turns"
     assert sum(e["type"] == "tool" for e in events) == agent_app.settings.max_turns
 

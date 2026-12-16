@@ -4,7 +4,9 @@ A production-shaped starter. The agent explains NAV breaks and can propose an ad
 
 ![Architecture](diagrams/1-architecture.png)
 
-Editable diagrams: `diagrams/architecture.drawio` (3 pages). Open it at app.diagrams.net or in the draw.io desktop app.
+Editable diagrams: `diagrams/architecture.drawio` (5 pages). Open it at app.diagrams.net or in the draw.io desktop app.
+
+Two more guides: [agent lifecycle](docs/LIFECYCLE.md) and [keeping the agent under control](docs/SAFETY.md).
 
 ## Run it on your laptop (10 minutes)
 
@@ -30,12 +32,14 @@ make agent                     # terminal 2: the agent
 | You want to change | Edit |
 | --- | --- |
 | What the agent is told to do | `agent/prompt.md` |
-| Which tools it may use | `ALLOWED_TOOLS` in `agent/app.py` |
+| Which tools it may use, and how often | `agent/guard.py`, then `make lock-tools` |
 | What a tool does | `mcp_server/server.py` |
 | Turn, time and prompt limits | `agent/settings.py` |
 | AWS resources and permissions | `infra/*.tf` |
 | Public route and rate limit | `kong/kong.yaml` |
-| The release gate | `evals/golden.jsonl` |
+| The release gate | `evals/golden.jsonl` and `governance/agent.json` |
+| What sets off an alarm | `infra/alarms.tf` |
+| The emergency stop | `ops/kill_switch.py` |
 
 ## Deploy to AWS
 
@@ -46,6 +50,7 @@ make agent                     # terminal 2: the agent
 - [ ] From those subnets, access to: `bedrock-runtime`, `bedrock-agentcore`, `ecr.api`, `ecr.dkr`, `logs`, `xray`, `monitoring`, an S3 gateway endpoint, and the MCP server.
 - [ ] An IdP app for the agent, and one for the MCP server with the scope `nav.read`.
 - [ ] A KMS key for Memory.
+- [ ] An SNS topic that pages the on-call person.
 - [ ] CloudWatch Transaction Search switched on (once per account), so traces appear.
 
 ### 2. Create the token exchange provider (once)
@@ -125,7 +130,7 @@ python client.py "Why did FUND-A break on 2026-12-14?"
 make eval
 ```
 
-`make eval` expects the sample data and a user who can see FUND-A but not FUND-B. Rewrite the questions when you connect real data.
+`make eval` expects the sample data and a user who can see FUND-A but not FUND-B. BRK-1003 carries a planted attack, to prove the agent ignores orders hidden in data. Rewrite the questions when you connect real data.
 
 Then prove the lock works. From a machine that does not go through Kong, call the Runtime directly with the same token. It must be refused.
 
@@ -136,7 +141,7 @@ Then prove the lock works. From a machine that does not go through Kong, call th
 Kong always calls the endpoint named `live`. In prod, `live_version` decides which version that is.
 
 1. First prod deploy: set `live_version = "1"`.
-2. Next release: change `image_uri` and apply. A new version appears and users see no change.
+2. Next release: run `make eval` in dev and `make gate`, then change `image_uri` and apply. A new version appears and users see no change.
 3. Set `live_version` to the `newest_version` output and apply. Users are now on it.
 4. To roll back, set the old number and apply.
 
@@ -164,12 +169,16 @@ Errors carry a `ref`. Search for it in the log group `/aws/bedrock-agentcore/run
 | `access_denied` | `Authorization` missing from the header allowlist, or another user's session ID |
 | `internal`, log mentions MCP start | Token exchange settings, or no network path to the MCP server |
 | `internal`, log says AccessDenied on Converse | `model_invoke_arns` is missing a Region the profile can route to |
+| `stopped_by_guard` | The agent kept trying forbidden calls. Treat it as an incident: [SAFETY.md](docs/SAFETY.md) |
+| `tools_changed` | The MCP server changed a tool. Review it, then run `make lock-tools` |
 | `timeout` | A slow tool. Check the trace before raising the limit. |
 | Runtime create fails on health | A required environment variable is missing or the image is not ARM64 |
 
 ## Before real users
 
-- [ ] Add alarms for errors, latency and throttles. Pick the metrics in the CloudWatch console under `AWS/Bedrock-AgentCore`.
+- [ ] Fill in `governance/agent.json` and get `make gate` to pass.
+- [ ] Practise the kill switch in dev and confirm the alarms reach a person.
+- [ ] Add alarms for latency and throttles. Pick the metrics in the CloudWatch console under `AWS/Bedrock-AgentCore`.
 - [ ] Turn on AgentCore online evaluation for a sample of live sessions.
 - [ ] Narrow the agent's outbound rule in `infra/runtime.tf` to your endpoint and MCP ranges.
 - [ ] Limit Kong per user instead of per IP address.

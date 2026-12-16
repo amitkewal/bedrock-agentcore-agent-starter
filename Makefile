@@ -10,4 +10,8 @@ agent:            ## terminal 2: agent on :8080 (needs AWS credentials and MODEL
 	LOCAL_DEV=1 $(PY) agent/app.py
 eval:             ## golden questions against AGENT_URL
 	$(PY) evals/run.py
-.PHONY: setup test mcp agent eval
+lock-tools:       ## after a reviewed tool change, with `make mcp` running
+	$(PY) agent/tool_lock.py
+gate:             ## is this agent allowed to be released?
+	$(PY) ops/check_agent.py
+.PHONY: setup test mcp agent eval lock-tools gate

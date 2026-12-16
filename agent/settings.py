@@ -16,6 +16,7 @@ class Settings:
     guardrail_version: str
     local_dev: bool          # True = no JWT, no token exchange. Never set this in AWS.
     max_turns: int = 8
+    max_tokens: int = 150_000  # input + output for one user message
     timeout_seconds: int = 120
     max_prompt_chars: int = 8000
 
